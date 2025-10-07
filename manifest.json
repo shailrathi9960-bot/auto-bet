@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Aviator UI Monitoring Extension",
+  "version": "1.0",
+  "description": "Monitors the Aviator game UI for specific events.",
+  "permissions": ["activeTab"],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"]
+    }
+  ]
+}
