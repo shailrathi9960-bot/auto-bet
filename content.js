@@ -1,19 +1,26 @@
 // content.js - Aviator UI Monitoring Logic
 
-// --- Configuration: CSS Selectors (assumed based on screenshot) ---
-// These selectors are placeholders and would need to be adjusted for the actual site.
+// --- Configuration: CSS Selectors ---
+// IMPORTANT: These are placeholder selectors. You MUST replace them with the
+// correct CSS selectors for the website you are targeting. Use your browser's
+// developer tools to inspect the elements and find the right selectors.
 const SELECTORS = {
-    // Container for the "All Bets" list
-    playerListContainer: 'div.all-bets-list', // Assuming a wrapping div
-    // Individual player rows within the list
-    playerEntry: 'div.player-entry', // Assuming each player is in a div
-    // The element that appears when a player has cashed out (contains e.g., "1.85x")
-    cashOutIndicator: 'div.cash-out-multiplier',
-    // The main game multiplier element
-    mainMultiplier: 'div.main-multiplier', // Assuming a div for the big multiplier
-    // A selector to target the top 10 players specifically.
-    // This assumes a flat list structure. If nested, this would need adjustment.
-    topPlayers: 'div.all-bets-list > div.player-entry:nth-child(-n+10)'
+    // The main container for the list of players/bets.
+    playerListContainer: 'div.all-bets-list', // e.g., 'div.bets-container'
+
+    // An individual player/bet entry within the list container.
+    playerEntry: 'div.player-entry', // e.g., 'div.bet-item'
+
+    // The element that indicates a player has cashed out. This element's
+    // existence or content change signifies a cash-out event.
+    cashOutIndicator: 'div.cash-out-multiplier', // e.g., 'span.cashed-out-badge'
+
+    // The primary game multiplier element that shows the current round's value.
+    mainMultiplier: 'div.main-multiplier', // e.g., 'h1.game-multiplier'
+
+    // A selector to get the top 10 players. This might need adjustment based on
+    // the site's structure. `nth-child` is a good starting point.
+    topPlayers: 'div.all-bets-list > div.player-entry:nth-child(-n+10)', // e.g., 'div.bet-item:nth-child(-n+10)'
 };
 
 // --- State Management ---
@@ -123,9 +130,12 @@ function startMonitoring() {
     const mainMultiplier = document.querySelector(SELECTORS.mainMultiplier);
 
     if (!playerListContainer || !mainMultiplier) {
-        console.warn("Aviator Monitor: Could not find required elements on the page. Retrying in 3 seconds...");
-        setTimeout(startMonitoring, 3000);
-        return;
+        console.error(
+            `%cAviator Monitor: SETUP REQUIRED`,
+            'color: #ff0000; font-weight: bold; font-size: 14px;',
+            `\nCould not find required elements on the page. Please update the CSS selectors in the 'SELECTORS' object at the top of the content.js file.`
+        );
+        return; // Stop execution if elements aren't found
     }
 
     console.log("Aviator Monitor: Found target elements. Starting observers.");
@@ -147,5 +157,5 @@ function startMonitoring() {
     checkPlayerList();
 }
 
-// Start the whole process once the window is loaded
-window.addEventListener('load', startMonitoring);
+// Start the whole process once the DOM is ready
+window.addEventListener('DOMContentLoaded', startMonitoring);
