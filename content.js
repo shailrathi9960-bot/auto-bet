@@ -1,26 +1,22 @@
 // content.js - Aviator UI Monitoring Logic
 
 // --- Configuration: CSS Selectors ---
-// IMPORTANT: These are placeholder selectors. You MUST replace them with the
-// correct CSS selectors for the website you are targeting. Use your browser's
-// developer tools to inspect the elements and find the right selectors.
+// These selectors are configured for tbgameloader.com
 const SELECTORS = {
     // The main container for the list of players/bets.
-    playerListContainer: 'div.all-bets-list', // e.g., 'div.bets-container'
+    playerListContainer: 'div[data-title="All Bets"] div.scroll-y',
 
     // An individual player/bet entry within the list container.
-    playerEntry: 'div.player-entry', // e.g., 'div.bet-item'
+    playerEntry: 'div.bet-item',
 
-    // The element that indicates a player has cashed out. This element's
-    // existence or content change signifies a cash-out event.
-    cashOutIndicator: 'div.cash-out-multiplier', // e.g., 'span.cashed-out-badge'
+    // The element that indicates a player has cashed out.
+    cashOutIndicator: 'div.bubble-multiplier',
 
-    // The primary game multiplier element that shows the current round's value.
-    mainMultiplier: 'div.main-multiplier', // e.g., 'h1.game-multiplier'
+    // The main game multiplier element (rendered on canvas, not used for round detection).
+    mainMultiplier: 'div.stage-canvas',
 
-    // A selector to get the top 10 players. This might need adjustment based on
-    // the site's structure. `nth-child` is a good starting point.
-    topPlayers: 'div.all-bets-list > div.player-entry:nth-child(-n+10)', // e.g., 'div.bet-item:nth-child(-n+10)'
+    // A selector to get the top 10 players.
+    topPlayers: 'div[data-title="All Bets"] div.scroll-y > div.bet-item:nth-child(-n+10)',
 };
 
 // --- State Management ---
@@ -33,8 +29,8 @@ let isRoundActive = true; // Assume a round is active on script injection
  * Logs the trigger action to the console.
  */
 function triggerAction() {
-    const multiplierEl = document.querySelector(SELECTORS.mainMultiplier);
-    const currentMultiplier = multiplierEl ? multiplierEl.textContent.trim() : 'N/A';
+    // The main multiplier is on a canvas, so we can't read its value.
+    const currentMultiplier = 'N/A (Canvas)';
 
     console.log({
         timestamp: new Date().toISOString(),
@@ -98,27 +94,18 @@ function checkPlayerList() {
 // --- Observers Setup ---
 
 /**
- * Observes the main multiplier for changes, specifically looking for a reset.
- */
-const multiplierObserver = new MutationObserver((mutations) => {
-    for (let mutation of mutations) {
-        // A simple way to detect a new round is to see if the multiplier resets.
-        // The value "1.00" is an assumption for the reset value.
-        if (mutation.target.textContent.includes('1.00')) {
-            resetForNewRound();
-            // After a reset, we should immediately check the player list
-            // in case some bets are placed and cashed out very quickly.
-            checkPlayerList();
-        }
-    }
-});
-
-/**
  * Observes the player list for any changes (players added/removed, statuses updated).
+ * This observer now also handles round detection.
  */
 const playerListObserver = new MutationObserver((mutations) => {
-    // Any change in the list (new players, players leaving, DOM updates)
-    // should trigger a re-evaluation of the top 10 players.
+    // A new round is detected if the list of visible cashed-out players is cleared
+    // while our state still remembers players from the previous round.
+    const cashedOutElements = document.querySelectorAll(`${SELECTORS.playerEntry} ${SELECTORS.cashOutIndicator}`);
+    if (cashedOutElements.length === 0 && (cashedOutPlayersInRound.size > 0 || !isRoundActive)) {
+        resetForNewRound();
+    }
+
+    // Any change in the list should trigger a re-evaluation of the top 10 players.
     checkPlayerList();
 });
 
@@ -127,27 +114,19 @@ const playerListObserver = new MutationObserver((mutations) => {
 
 function startMonitoring() {
     const playerListContainer = document.querySelector(SELECTORS.playerListContainer);
-    const mainMultiplier = document.querySelector(SELECTORS.mainMultiplier);
 
-    if (!playerListContainer || !mainMultiplier) {
+    if (!playerListContainer) {
         console.error(
             `%cAviator Monitor: SETUP REQUIRED`,
             'color: #ff0000; font-weight: bold; font-size: 14px;',
-            `\nCould not find required elements on the page. Please update the CSS selectors in the 'SELECTORS' object at the top of the content.js file.`
+            `\nCould not find the player list container element on the page. Please update the 'playerListContainer' selector in the content.js file.`
         );
         return; // Stop execution if elements aren't found
     }
 
     console.log("Aviator Monitor: Found target elements. Starting observers.");
 
-    // Start observing the multiplier for round resets
-    multiplierObserver.observe(mainMultiplier, {
-        childList: true,
-        subtree: true,
-        characterData: true
-    });
-
-    // Start observing the player list for cash-outs
+    // Start observing the player list for cash-outs and round resets
     playerListObserver.observe(playerListContainer, {
         childList: true,
         subtree: true
